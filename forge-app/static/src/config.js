@@ -23,7 +23,7 @@ async function main() {
     $('status').textContent = 'No .md or .html files on this page yet. Drag one onto the page, then open these settings again.';
   }
 
-  select.append(option('', 'Newest .md or .html on this page'));
+  select.append(option('', 'First .md or .html attached to this page'));
   for (const f of r.files ?? []) select.append(option(f.name, f.name));
   // Keep a saved choice visible even if the file was since removed.
   if (config.file && !(r.files ?? []).some((f) => f.name === config.file)) {
@@ -32,7 +32,7 @@ async function main() {
   select.value = config.file ?? '';
   scripts.checked = config.scripts === true;
 
-  // Scripts only for one named HTML file, never for "newest".
+  // Scripts only for one named HTML file, never for "first attached".
   const syncScripts = () => {
     $('scripts-row').hidden = !/\.html?$/i.test(select.value);
   };

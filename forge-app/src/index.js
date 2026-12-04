@@ -25,7 +25,7 @@ async function attachments(pageId) {
       name: a.title,
       size: a.fileSize,
       version: a.version?.number ?? null,
-      updated: a.version?.createdAt ?? '',
+      created: a.createdAt ?? '',
       download: a.downloadLink ?? a._links?.download ?? null,
     }));
 }

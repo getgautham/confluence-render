@@ -10,10 +10,12 @@ export function kindOf(name) {
   return (m && KINDS[m[1]]) ?? null;
 }
 
-// The file the macro was set to, or (when none was set) the newest .md/.html on the page.
+// The file the macro was set to, or (when none was set) the first .md/.html attached to the page.
+// First, not newest: attaching another file later must not change what an existing macro shows.
+// A new version of the same attachment keeps its created date, so it still updates in place.
 export function pickFile(files, wanted) {
   if (wanted) return files.find((f) => f.name === wanted) ?? null;
-  return [...files].sort((a, b) => String(b.updated).localeCompare(String(a.updated)))[0] ?? null;
+  return [...files].sort((a, b) => String(a.created).localeCompare(String(b.created)))[0] ?? null;
 }
 
 // Scripts run only on the exact attachment (id) and version an editor allowed.
@@ -24,6 +26,16 @@ export function scriptsState(config, file) {
   if (config?.scripts !== true || kindOf(file.name) !== 'html') return 'off';
   const same = config.file === file.name && config.attachment === file.id && Number(config.version) === file.version;
   return same ? 'on' : 'stale';
+}
+
+// The line shown above a file whose scripts are off, so a blank chart doesn't look broken.
+// The "never allowed" line shows only while editing: readers can't change the settings.
+export function scriptsNote(file, editing) {
+  if (file.scripts === 'stale') return 'This file changed since its scripts were allowed, so they are off. An editor can allow them again in the macro settings.';
+  if (file.kind === 'html' && file.scripts === 'off' && editing && /<script\b/i.test(file.text)) {
+    return "This file has scripts, so its charts and buttons are off. To turn them on, pick this file in the macro settings and tick 'Let this HTML run its scripts'.";
+  }
+  return null;
 }
 
 // Images attached to the page beside the file. One call returns 5 MB at most,
