@@ -1,6 +1,6 @@
 import { invoke, view } from '@forge/bridge';
 import { buildSrcdoc, measureHeight } from './doc.js';
-import { imageRefs, swapImages } from '../../src/files.js';
+import { imageRefs, swapImages, scriptsNote } from '../../src/files.js';
 
 const root = document.getElementById('root');
 const MAX_HEIGHT = 50000;
@@ -40,7 +40,7 @@ function themeColours() {
   };
 }
 
-function mount(file, srcdoc) {
+function mount(file, srcdoc, hint) {
   const scripts = file.scripts === 'on';
   const frame = document.createElement('iframe');
   frame.title = file.name;
@@ -75,8 +75,8 @@ function mount(file, srcdoc) {
 
   frame.srcdoc = srcdoc;
   root.replaceChildren(frame);
-  if (file.scripts === 'stale') {
-    note('This file changed since its scripts were allowed, so they are off. An editor can allow them again in the macro settings.');
+  if (hint) {
+    note(hint);
     root.append(frame);
   }
 }
@@ -103,7 +103,8 @@ async function main() {
   });
   if (r.error) return note((MESSAGES[r.error] ?? MESSAGES.confluence)(r));
   const html = buildSrcdoc({ kind: r.kind, text: r.text, scripts: r.scripts === 'on', theme: themeColours() });
-  mount(r, await withImages(html, r.images ?? []));
+  // isEditing is false on the published page; if Confluence leaves it out, show the line.
+  mount(r, await withImages(html, r.images ?? []), scriptsNote(r, ctx.extension?.isEditing !== false));
 }
 
 main().catch(() => note("Couldn't load the file. Refresh the page to try again."));

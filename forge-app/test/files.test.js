@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { kindOf, pickFile, scriptsState, imageName, imageRefs, swapImages } from '../src/files.js';
+import { kindOf, pickFile, scriptsState, scriptsNote, imageName, imageRefs, swapImages } from '../src/files.js';
 
 test('kindOf', () => {
   assert.equal(kindOf('notes.md'), 'md');
@@ -11,14 +11,14 @@ test('kindOf', () => {
   assert.equal(kindOf('md'), null);
 });
 
-test('pickFile: named file wins, missing name is null, default is newest', () => {
+test('pickFile: named file wins, missing name is null, default is the first attached', () => {
   const files = [
-    { name: 'old.md', updated: '2026-01-01T00:00:00Z' },
-    { name: 'new.html', updated: '2026-03-01T00:00:00Z' },
+    { name: 'new.html', created: '2026-03-01T00:00:00Z' },
+    { name: 'old.md', created: '2026-01-01T00:00:00Z' },
   ];
-  assert.equal(pickFile(files, 'old.md').name, 'old.md');
+  assert.equal(pickFile(files, 'new.html').name, 'new.html');
   assert.equal(pickFile(files, 'gone.md'), null);
-  assert.equal(pickFile(files, null).name, 'new.html');
+  assert.equal(pickFile(files, null).name, 'old.md', 'attaching a newer file does not change the default');
   assert.equal(pickFile([], null), null);
 });
 
@@ -28,10 +28,20 @@ test('scriptsState: on only for the exact attachment id and version', () => {
   assert.equal(scriptsState(ok, file), 'on');
   assert.equal(scriptsState({ ...ok, version: 2 }, file), 'stale', 'new version uploaded');
   assert.equal(scriptsState(ok, { ...file, id: 'att10' }), 'stale', 'deleted and re-uploaded under the same name');
-  assert.equal(scriptsState({ ...ok, file: null }, file), 'stale', 'newest mode');
+  assert.equal(scriptsState({ ...ok, file: null }, file), 'stale', 'first-attached mode');
   assert.equal(scriptsState({ ...ok, attachment: undefined }, file), 'stale', 'no pin saved');
   assert.equal(scriptsState({ ...ok, scripts: false }, file), 'off');
   assert.equal(scriptsState({ ...ok, file: 'notes.md' }, { id: 'a', name: 'notes.md', version: 3 }), 'off');
+});
+
+test('scriptsNote: explains scripts that are off; the never-allowed line only while editing', () => {
+  const html = { kind: 'html', scripts: 'off', text: '<div id="chart"></div><script>draw()</script>' };
+  assert.match(scriptsNote(html, true), /tick 'Let this HTML run its scripts'/);
+  assert.equal(scriptsNote(html, false), null, 'published page: readers cannot change settings');
+  assert.equal(scriptsNote({ ...html, text: '<h1>Static</h1>' }, true), null, 'no scripts in the file');
+  assert.equal(scriptsNote({ ...html, scripts: 'on' }, true), null);
+  assert.equal(scriptsNote({ kind: 'md', scripts: 'off', text: '<script>x</script>' }, true), null);
+  assert.match(scriptsNote({ ...html, scripts: 'stale' }, false), /changed since its scripts were allowed/);
 });
 
 test('imageName: relative image paths name an attachment; links and data: do not', () => {
