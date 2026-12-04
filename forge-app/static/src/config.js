@@ -50,15 +50,11 @@ async function main() {
     try {
       const picked = (r.files ?? []).find((f) => f.name === select.value);
       const allow = scripts.checked && !$('scripts-row').hidden && !!picked;
+      const config = { file: select.value, scripts: allow };
       // Pin scripts to this exact attachment and version; any later upload runs without them.
-      await view.submit({
-        config: {
-          file: select.value,
-          scripts: allow,
-          version: allow ? picked.version : null,
-          attachment: allow ? picked.id : null,
-        },
-      });
+      // Confluence refuses a null config value, so the pin is left out when scripts are off.
+      if (allow) Object.assign(config, { version: picked.version, attachment: picked.id });
+      await view.submit({ config });
     } catch {
       $('status').textContent = "Couldn't save. Try again.";
       $('save').disabled = false;
